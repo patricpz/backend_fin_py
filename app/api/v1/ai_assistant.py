@@ -1,6 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.deps import get_current_user
+from app.core.rate_limit import limiter
 from app.ia.ai_assistant import FinancialAIAssistant
 from app.ia.schemas import (
     AnalyzeExpensesRequest,
@@ -15,7 +18,9 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 
 
 @router.post("/analyze-expenses", response_model=FinancialAIResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_AI)
 async def analyze_expenses(
+    request: Request,
     data: AnalyzeExpensesRequest,
     current_user: User = Depends(get_current_user),
 ):
@@ -29,7 +34,7 @@ async def analyze_expenses(
     """
     try:
         service = FinancialAIAssistant()
-        result = service.analyze_expenses(data.user_data, data.period)
+        result = await run_in_threadpool(service.analyze_expenses, data.user_data, data.period)
         return FinancialAIResponse(success=True, data=result, message="Análise de gastos concluída")
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -38,7 +43,9 @@ async def analyze_expenses(
 
 
 @router.post("/economy-report", response_model=FinancialAIResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_AI)
 async def economy_report(
+    request: Request,
     data: EconomyReportRequest,
     current_user: User = Depends(get_current_user),
 ):
@@ -52,7 +59,7 @@ async def economy_report(
     """
     try:
         service = FinancialAIAssistant()
-        result = service.generate_economy_report(data.user_data, data.period)
+        result = await run_in_threadpool(service.generate_economy_report, data.user_data, data.period)
         return FinancialAIResponse(
             success=True,
             data=result,
@@ -65,7 +72,9 @@ async def economy_report(
 
 
 @router.post("/diagnostic", response_model=FinancialAIResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_AI)
 async def financial_diagnostic(
+    request: Request,
     data: FinancialDiagnosticRequest,
     current_user: User = Depends(get_current_user),
 ):
@@ -79,7 +88,7 @@ async def financial_diagnostic(
     """
     try:
         service = FinancialAIAssistant()
-        result = service.generate_financial_diagnostic(data.user_data, data.period)
+        result = await run_in_threadpool(service.generate_financial_diagnostic, data.user_data, data.period)
         return FinancialAIResponse(
             success=True,
             data=result,
@@ -92,7 +101,9 @@ async def financial_diagnostic(
 
 
 @router.post("/strategies", response_model=FinancialAIResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_AI)
 async def optimization_strategies(
+    request: Request,
     data: OptimizeStrategiesRequest,
     current_user: User = Depends(get_current_user),
 ):
@@ -106,7 +117,7 @@ async def optimization_strategies(
     """
     try:
         service = FinancialAIAssistant()
-        result = service.suggest_optimization_strategies(data.user_data, data.priorities)
+        result = await run_in_threadpool(service.suggest_optimization_strategies, data.user_data, data.priorities)
         return FinancialAIResponse(
             success=True,
             data=result,
@@ -119,7 +130,9 @@ async def optimization_strategies(
 
 
 @router.post("/analyze-transactions", response_model=FinancialAIResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.RATE_LIMIT_AI)
 async def analyze_transactions(
+    request: Request,
     data: AnalyzeExpensesRequest,
     current_user: User = Depends(get_current_user),
 ):
@@ -133,7 +146,11 @@ async def analyze_transactions(
     """
     try:
         service = FinancialAIAssistant()
-        result = service.analyze_user_transactions(data.user_data.get("transacoes", []), data.period)
+        result = await run_in_threadpool(
+            service.analyze_user_transactions,
+            data.user_data.get("transacoes", []),
+            data.period,
+        )
         return FinancialAIResponse(
             success=True,
             data=result,

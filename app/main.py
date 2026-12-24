@@ -25,8 +25,9 @@ from app.db.base import Base
 def _build_lifespan(engine):
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        if settings.APP_ENV in ("test", "development"):
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
         from app.alerts.scheduler import start_scheduler, stop_scheduler
         start_scheduler()
         yield
