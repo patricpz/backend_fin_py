@@ -36,12 +36,14 @@ class Settings(BaseSettings):
     CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173"]
 
     RATE_LIMIT_LOGIN: str = "5/minute"
+    RATE_LIMIT_AI: str = "10/minute"
 
     VAPID_PUBLIC_KEY: Optional[str] = None
     VAPID_PRIVATE_KEY: Optional[str] = None
     VAPID_SUBJECT: str = "mailto:admin@financeiro.com"
     NOTIFICATION_PROVIDER: str = "template"
     NOTIFICATION_JOBS_ENABLED: bool = False
+    ENABLE_SCHEDULER: bool = True
 
 
 settings = Settings()
